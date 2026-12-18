@@ -163,6 +163,7 @@ class FlagEvalUploader:
 
     @retry(exceptions=(FlagEvalServerError, json.JSONDecodeError), tries=5, delay=1, backoff=2)
     def _upload_chunk(self, item: File, buf: io.BytesIO, chunk: Chunk, is_update: int = 0):
+        buf.seek(0)  # reset on every attempt so retries don't send 0 bytes
         url = f'{self.host}{self.CHUNKS_PATH.format(item.id_)}'
         files = {'file': buf}
         values = {
@@ -173,7 +174,7 @@ class FlagEvalUploader:
         resp = requests.post(
             url, files=files, params=values,
             headers={
-                'Content-Disposition': f'attachment; filename="{item.posix_filename}"',
+                'Content-Disposition': f'attachment; filename="{item.posix_filename}"'.encode('utf-8'),
             },
         )
         if resp.status_code >= 500:
